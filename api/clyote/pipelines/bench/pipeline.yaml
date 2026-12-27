@@ -1,0 +1,27 @@
+api_version: clyote/v1
+kind: pipeline
+id: bench
+extract:
+  source:
+    manifest: bench
+    config:
+      base_url: https://BENCH_HOST/BENCH_KEY/BENCH_DELAY/BENCH_ROWS/
+  destination:
+    manifest: gcs
+    config:
+      bucket: BENCH_BUCKET
+      format: parquet
+      layout: flat_parts
+  output:
+    prefix: clyote/BENCH_RUN
+    write_mode: overwrite
+  streams:
+    - name: orders
+      sync_mode: full_refresh
+  # Above the defaults (100 pages, 100,000 records, 64 MiB, 60 s): 1,000,000 rows need it.
+  limits:
+    max_requests: 2000
+    max_pages: 2000
+    max_records: 1000000
+    max_total_bytes: 1073741824
+    deadline_seconds: 3600

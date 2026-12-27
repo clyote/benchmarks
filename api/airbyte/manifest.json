@@ -1,0 +1,11 @@
+{"version":"4.3.0","type":"DeclarativeSource","check":{"type":"CheckStream","stream_names":["orders"]},
+"streams":[{"type":"DeclarativeStream","name":"orders","primary_key":["id"],
+"schema_loader":{"type":"InlineSchemaLoader","schema":{"$schema":"http://json-schema.org/schema#","type":"object","properties":{
+"id":{"type":"integer"},"customer_id":{"type":"integer"},"status":{"type":"string"},"total":{"type":"number"},"currency":{"type":"string"},"quantity":{"type":"integer"},"sku":{"type":"string"},"city":{"type":"string"},"paid":{"type":"boolean"},
+"created_at":{"type":"string","format":"date-time"},"updated_at":{"type":"string","format":"date-time"},"note":{"type":"string"}}}},
+"retriever":{"type":"SimpleRetriever","requester":{"type":"HttpRequester","url_base":"{{ config['base_url'] }}","path":"orders","http_method":"GET","authenticator":{"type":"NoAuth"}},
+"record_selector":{"type":"RecordSelector","extractor":{"type":"DpathExtractor","field_path":["data"]}},
+"paginator":{"type":"DefaultPaginator","page_token_option":{"type":"RequestOption","field_name":"offset","inject_into":"request_parameter"},
+"page_size_option":{"type":"RequestOption","field_name":"limit","inject_into":"request_parameter"},
+"pagination_strategy":{"type":"OffsetIncrement","page_size":1000}}}}],
+"spec":{"type":"Spec","connection_specification":{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","required":["base_url"],"properties":{"base_url":{"type":"string"}},"additionalProperties":true}}}

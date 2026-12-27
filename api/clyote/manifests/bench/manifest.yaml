@@ -1,0 +1,59 @@
+api_version: clyote/v1
+kind: manifest
+id: bench
+version: 0.1.0
+config_schema:
+  type: object
+  additionalProperties: false
+  properties:
+    base_url:
+      type: string
+  required:
+    - base_url
+base_url: "{{ config.base_url }}"
+auth:
+  type: none
+streams:
+  - name: orders
+    path: orders
+    method: GET
+    primary_key:
+      - id
+    records_path:
+      - data
+    pagination:
+      type: offset
+      page_size: 1000
+      offset_param: offset
+      limit_param: limit
+    schema:
+      type: object
+      properties:
+        id:
+          type: integer
+        customer_id:
+          type: integer
+        status:
+          type: string
+        total:
+          type: number
+        currency:
+          type: string
+        quantity:
+          type: integer
+        sku:
+          type: string
+        city:
+          type: string
+        paid:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        note:
+          type: string
+      required:
+        - id
