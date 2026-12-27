@@ -16,7 +16,7 @@ for limit in limits:
             n += 1; run_id = f"{VM}-{n}"
             shutil.rmtree(W, ignore_errors=True); shutil.copytree(KIT + "/clyote", W)
             p = W + "/pipelines/bench/pipeline.yaml"; s = open(p).read()
-            for a, b in (("BENCH_HOST", HOST), ("BENCH_KEY", KEY), ("BENCH_DELAY", str(delay)), ("BENCH_ROWS", str(rows)), ("BENCH_BUCKET", BUCKET), ("BENCH_RUN", run_id)):
+            for a, b in (("BENCH_HOST", HOST), ("BENCH_KEY", f"{KEY}~{VM}"), ("BENCH_DELAY", str(delay)), ("BENCH_ROWS", str(rows)), ("BENCH_BUCKET", BUCKET), ("BENCH_RUN", run_id)):
                 s = s.replace(a, b)
             open(p, "w").write(s)
             with Extraction() as x:

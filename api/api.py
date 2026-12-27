@@ -3,7 +3,7 @@ import asyncio, json, os, time
 from urllib.parse import urlsplit, parse_qs
 KEY = os.environ["KEY"]
 STATUS = ("paid", "open", "refunded", "cancelled")
-SEEN = {}                                   # address -> [first request, last answer, requests], for /KEY-NAME/seen
+SEEN = {}                                   # address -> [first request, last answer, requests, bytes], for /KEY-NAME/seen
 NOTE = "Deliver to the side door and call the front desk before leaving the parcel with anyone else. "
 
 def row(i):
@@ -28,10 +28,10 @@ async def serve(reader, writer):
                 code, body = "200 OK", json.dumps([time.time(), SEEN.pop(parts[0], None)]).encode()
             if len(parts) == 4 and parts[0].split("~")[0] == KEY and parts[1].isdigit() and parts[2].isdigit() and parts[3] == "orders":
                 limit = min(int(query.get("limit", ["1000"])[0]), 1000)
-                seen = SEEN.setdefault(parts[0], [time.time(), 0, 0])
+                seen = SEEN.setdefault(parts[0], [time.time(), 0, 0, 0])
                 code, body = "200 OK", page(int(parts[2]), int(query.get("offset", ["0"])[0]), limit)
                 await asyncio.sleep(max(0, int(parts[1]) / 1000 - (time.monotonic() - began)))
-                seen[1], seen[2] = time.time(), seen[2] + 1
+                seen[1:] = time.time(), seen[2] + 1, seen[3] + len(body)
             writer.write(f"HTTP/1.1 {code}\r\nContent-Type: application/json\r\nContent-Length: {len(body)}\r\n\r\n".encode() + body)
             await writer.drain()
     except (asyncio.IncompleteReadError, ConnectionError):

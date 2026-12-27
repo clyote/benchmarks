@@ -1,4 +1,4 @@
-import json, os, subprocess, sys, time, urllib.error, urllib.request
+import json, os, subprocess, sys, threading, time, urllib.error, urllib.request
 META = "http://metadata.google.internal/computeMetadata/v1/"
 def meta(path, default=None):
     try:
@@ -43,6 +43,32 @@ def quota():
     except urllib.error.HTTPError as e:
         r = e
     return int(r.headers["x-ratelimit-remaining"]), int(r.headers["x-ratelimit-reset"])
+class Extraction:
+    """When GitHub's API sent its first and its last bytes, and how many: a counter of the packets from its addresses."""
+    def __init__(self):
+        table = lambda *a: sh("iptables", "-w", "-t", "raw", *a)
+        table("-F", "PREROUTING")
+        for r in json.load(urllib.request.urlopen("https://api.github.com/meta", timeout=30))["api"]:
+            if ":" not in r:
+                table("-A", "PREROUTING", "-s", r)
+    def count(self):
+        return sum(int(l.split()[1]) for l in sh("iptables", "-w", "-t", "raw", "-nvxL", "PREROUTING").stdout.splitlines()[2:])
+    def loop(self):
+        while not self.stop:
+            n = self.count()
+            if n - self.n > 2000:                   # less is only the talk of closing a connection
+                self.first = self.first or time.time(); self.last, self.n = time.time(), n
+            time.sleep(0.5)
+    def __enter__(self):
+        self.stop, self.first, self.last = False, None, None
+        self.n = self.n0 = self.count()
+        self.thread = threading.Thread(target=self.loop, daemon=True); self.thread.start(); return self
+    def __exit__(self, *_):
+        self.stop = True; self.thread.join()
+    def result(self, started):
+        if not self.first:
+            return {}
+        return {"first_request_s": round(self.first - started, 1), "extraction_end_s": round(self.last - started, 1), "from_api_mb": round((self.n - self.n0) / 1048576, 1)}
 def gate(need=2500):
     """Waits until the hour has requests enough, so that no run waits for GitHub's limit."""
     while True:

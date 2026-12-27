@@ -44,10 +44,10 @@ for stream, repo in STREAMS:
 for r in range(REPEAT + 1):                 # the first round only brings the images; it is saved as a warm-up
     for stream, repo in STREAMS:
         left = gate()
-        with measure.Watch() as w:
+        with Extraction() as x, measure.Watch() as w:
             job = call("POST", "jobs", {"connectionId": conn[stream], "jobType": "sync"}); until = time.time() + 3600
             while job["status"] in ("pending", "running", "incomplete") and time.time() < until:
                 time.sleep(1); job = call("GET", f"jobs/{job['jobId']}")
         ok = job["status"] == "succeeded"; run_id = f"{VM}-{stream}-{r}"; w.series(curve(run_id))
-        save(kind="run", case=stream, repo=repo, quota_before=left, quota_after=quota()[0], low=low, repeat=r, warmup=r == 0, exit=job["status"], reported=job, series=run_id, **w.result(), **(verify(f"airbyte/{VM}/{stream}", stream) if ok else {"right": False}))
+        save(kind="run", case=stream, repo=repo, quota_before=left, quota_after=quota()[0], low=low, repeat=r, warmup=r == 0, exit=job["status"], reported=job, series=run_id, **w.result(), **x.result(w.t0), **(verify(f"airbyte/{VM}/{stream}", stream) if ok else {"right": False}))
 save(kind="versions", images=sh("sh", "-c", "docker exec airbyte-abctl-control-plane crictl images | grep -E 'source-|destination-' | awk '{print $1\":\"$2}'").stdout.split())

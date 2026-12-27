@@ -25,8 +25,8 @@ class Extraction:
     def result(self, started):
         if not self.seen:
             return {}
-        first, last, n = self.seen
-        return {"first_request_s": round(first + self.skew - started, 2), "extraction_end_s": round(last + self.skew - started, 2), "requests": n}
+        first, last, n, size = self.seen
+        return {"first_request_s": round(first + self.skew - started, 2), "extraction_end_s": round(last + self.skew - started, 2), "requests": n, "from_api_mb": round(size / 1048576, 1)}
 def sh(*args, **kw):
     return subprocess.run(args, capture_output=True, text=True, **kw)
 def upload():

@@ -9,7 +9,7 @@ command -v gcloud || { snap install google-cloud-cli --classic; }
 gcloud storage cp --quiet gs://$B/kit/kit.tgz /var/bench/ && tar xzf /var/bench/kit.tgz -C /var/bench/kit
 export DEBIAN_FRONTEND=noninteractive
 set +x; gcloud storage cat gs://$B/private/gh.token > /var/bench/gh.token; chmod 600 /var/bench/gh.token; set -x
-apt-get update -q; apt-get install -qy python3-venv
+apt-get update -q; apt-get install -qy python3-venv iptables
 python3 -m venv /var/bench/venv; /var/bench/venv/bin/pip -q install pyarrow
 if [ $R != clyote ]; then
   set +x; gcloud storage cat gs://$B/private/hmac.json > /var/bench/hmac.json; chmod 600 /var/bench/hmac.json; set -x

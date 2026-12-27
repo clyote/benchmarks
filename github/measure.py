@@ -85,11 +85,10 @@ class Watch:
         settled = [r for r in during if r[0] >= 1] or during   # the first second is the start of the process
         peak = int(words(self.own + "/memory.peak") or 0) / MB if self.own else 0
         end = self.rows[-1]
-        read = next((r[0] for r in self.rows if r[4] >= .99 * end[4]), None)   # 99 % of what was received: the reading is over
         return {"wall_s": round(self.wall, 2), "started": round(self.t0, 3), "cpu_s_machine": round(self.cpu_machine, 2), "cpu_s_product": round(self.spent(), 2),
                 "memory_mb": spread([r[1] for r in settled]), "memory_with_cache_mb": spread([r[2] for r in settled]), "memory_with_cache_peak_mb": round(max(peak, max(r[2] for r in during)), 1),
                 "cpu_percent": spread(self.cpu_percent()), "processors": os.cpu_count(), "samples": len(during),
-                "read_end_s": round(read, 1) if read else None, "received_mb": round(end[4], 1), "sent_mb": round(end[5], 1), "disk_written_mb": round(end[6], 1),
+                "received_mb": round(end[4], 1), "sent_mb": round(end[5], 1), "disk_written_mb": round(end[6], 1),
                 "mem_machine_before_mb": round(self.idle), "mem_machine_peak_mb": round(self.used)}
 
 def own_group(name, limit_mb=None):
