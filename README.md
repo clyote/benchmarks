@@ -14,6 +14,8 @@ Measured on 27 December 2026, on Google Cloud virtual machines in `us-central1`,
 | PyAirbyte | 0.71.3 | Python on the machine, with the GCS destination in Docker |
 | Airbyte | 2.6.1 | The whole platform, installed with `abctl` on one machine |
 
+[PyAirbyte](https://github.com/airbytehq/PyAirbyte) is Airbyte's own Python library. It runs the same connectors without the platform, so it is the lightest way to use them and the closest to what Clyote is.
+
 They are different kinds of program. Airbyte is a platform: it has a web interface, a scheduler, a history of runs on screen and hundreds of connectors. Clyote is one command-line file and has none of those. Most of the memory that Airbyte uses here is the platform, not the copy of the rows. If you need the platform, this test does not say that you should leave it.
 
 ## The GitHub API
