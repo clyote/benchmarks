@@ -55,11 +55,11 @@ for delay, rows in CASES:
         "configurations": {"streams": [{"name": "orders", "syncMode": "full_refresh_overwrite"}]}})["connectionId"], prefix)
 n = 0
 for r in range(REPEAT + 1):                 # the first round only brings the images; it is saved as a warm-up
-    for delay, rows in (CASES if r % 2 == 0 else CASES[::-1])[:1 if r == 0 else None]:
+    for delay, rows in (CASES if r % 2 == 0 else CASES[::-1]):
         n += 1; cid, prefix = conn[(delay, rows)]
-        with measure.Watch() as w:
+        with Extraction() as x, measure.Watch() as w:
             job = call("POST", "jobs", {"connectionId": cid, "jobType": "sync"}); until = time.time() + 3600
             while job["status"] in ("pending", "running", "incomplete") and time.time() < until:
                 time.sleep(1); job = call("GET", f"jobs/{job['jobId']}")
-        ok = job["status"] == "succeeded"
-        save(kind="run", low=low, delay_ms=delay, rows_asked=rows, repeat=r, warmup=r == 0, exit=job["status"], reported=job, **w.result(), **(verify(prefix, rows) if ok else {"right": False}))
+        ok = job["status"] == "succeeded"; run_id = f"{VM}-{n}"; w.series(curve(run_id))
+        save(kind="run", low=low, delay_ms=delay, rows_asked=rows, repeat=r, warmup=r == 0, exit=job["status"], reported=job, series=run_id, **w.result(), **x.result(w.t0), **(verify(prefix, rows) if ok else {"right": False}))

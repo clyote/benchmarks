@@ -1,8 +1,9 @@
 """Test API of the benchmark: the same rows for the same address, /KEY/DELAY_MS/ROWS/orders. Standard library only."""
-import asyncio, os, time
+import asyncio, json, os, time
 from urllib.parse import urlsplit, parse_qs
 KEY = os.environ["KEY"]
 STATUS = ("paid", "open", "refunded", "cancelled")
+SEEN = {}                                   # address -> [first request, last answer, requests], for /KEY-NAME/seen
 NOTE = "Deliver to the side door and call the front desk before leaving the parcel with anyone else. "
 
 def row(i):
@@ -23,10 +24,14 @@ async def serve(reader, writer):
             url = urlsplit(head.split(" ", 2)[1])
             parts, query = url.path.strip("/").split("/"), parse_qs(url.query)
             code, body = "404 Not Found", b'{"error":"not found"}'
-            if len(parts) == 4 and parts[0] == KEY and parts[1].isdigit() and parts[2].isdigit() and parts[3] == "orders":
+            if len(parts) == 2 and parts[0].split("~")[0] == KEY and parts[1] == "seen":
+                code, body = "200 OK", json.dumps([time.time(), SEEN.pop(parts[0], None)]).encode()
+            if len(parts) == 4 and parts[0].split("~")[0] == KEY and parts[1].isdigit() and parts[2].isdigit() and parts[3] == "orders":
                 limit = min(int(query.get("limit", ["1000"])[0]), 1000)
+                seen = SEEN.setdefault(parts[0], [time.time(), 0, 0])
                 code, body = "200 OK", page(int(parts[2]), int(query.get("offset", ["0"])[0]), limit)
                 await asyncio.sleep(max(0, int(parts[1]) / 1000 - (time.monotonic() - began)))
+                seen[1], seen[2] = time.time(), seen[2] + 1
             writer.write(f"HTTP/1.1 {code}\r\nContent-Type: application/json\r\nContent-Length: {len(body)}\r\n\r\n".encode() + body)
             await writer.drain()
     except (asyncio.IncompleteReadError, ConnectionError):

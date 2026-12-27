@@ -1,4 +1,4 @@
-import json, os, subprocess, sys, time, urllib.request
+import json, os, subprocess, sys, threading, time, urllib.request
 META = "http://metadata.google.internal/computeMetadata/v1/"
 def meta(path, default=None):
     try:
@@ -13,13 +13,32 @@ CASES = [tuple(int(x) for x in c.split("x")) for c in attr("cases", "50x10000").
 REPEAT = int(attr("repeat", "1"))
 OUT = "/var/bench/results.jsonl"
 def base_url(delay, rows):
-    return f"https://{HOST}/{KEY}/{delay}/{rows}/"
+    return f"https://{HOST}/{KEY}~{VM}/{delay}/{rows}/"
+class Extraction:
+    """When the API was asked first and when it gave its last answer, told by the API itself."""
+    def ask(self):
+        return json.load(urllib.request.urlopen(f"https://{HOST}/{KEY}~{VM}/seen", timeout=30))
+    def __enter__(self):
+        self.ask(); return self                  # forgets what came before
+    def __exit__(self, *_):
+        now, seen = self.ask(); self.seen, self.skew = seen, time.time() - now
+    def result(self, started):
+        if not self.seen:
+            return {}
+        first, last, n = self.seen
+        return {"first_request_s": round(first + self.skew - started, 2), "extraction_end_s": round(last + self.skew - started, 2), "requests": n}
 def sh(*args, **kw):
     return subprocess.run(args, capture_output=True, text=True, **kw)
 def upload():
     for name in ("results.jsonl", "log.txt"):
         if os.path.exists("/var/bench/" + name):
             sh("gcloud", "storage", "cp", "--quiet", "/var/bench/" + name, f"gs://{BUCKET}/results/{VM}/{name}")
+    if os.path.isdir("/var/bench/series"):
+        sh("gcloud", "storage", "rsync", "--quiet", "/var/bench/series", f"gs://{BUCKET}/results/{VM}/series")
+def curve(name):
+    """Where the samples of one run are kept."""
+    os.makedirs("/var/bench/series", exist_ok=True)
+    return f"/var/bench/series/{name}.csv.gz"
 def save(**row):
     row = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "role": ROLE, "machine": MACHINE, "vm": VM} | row
     os.makedirs("/var/bench", exist_ok=True)

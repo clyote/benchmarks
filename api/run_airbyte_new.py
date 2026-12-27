@@ -4,7 +4,7 @@ import measure
 KIT = os.path.dirname(os.path.abspath(__file__)); API = "http://localhost:8000/api/public/v1/"
 disk = lambda: int(sh("sh", "-c", "df -m / | tail -1 | awk '{print $3}'").stdout)
 import sys
-low = False; TAG = sys.argv[1]; REPEAT = 3
+low = False; TAG = sys.argv[1]; REPEAT = int(attr("repeat", "1"))
 c = re.sub(r"\x1b\[[0-9;]*m", "", sh("abctl", "local", "credentials", env=os.environ | {"HOME": "/root"}).stdout)
 ID, SECRET = (re.search(k + r"\W+([\w-]+)", c, re.I).group(1) for k in ("client-id", "client-secret"))
 def call(method, path, body=None, token=True):
@@ -34,11 +34,11 @@ for delay, rows in CASES:
         "configurations": {"streams": [{"name": "orders", "syncMode": "full_refresh_overwrite"}]}})["connectionId"], prefix)
 n = 0
 for r in range(REPEAT + 1):                 # the first round only brings the images; it is saved as a warm-up
-    for delay, rows in (CASES if r % 2 == 0 else CASES[::-1])[:1 if r == 0 else None]:
+    for delay, rows in (CASES if r % 2 == 0 else CASES[::-1]):
         n += 1; cid, prefix = conn[(delay, rows)]
-        with measure.Watch() as w:
+        with Extraction() as x, measure.Watch() as w:
             job = call("POST", "jobs", {"connectionId": cid, "jobType": "sync"}); until = time.time() + 3600
             while job["status"] in ("pending", "running", "incomplete") and time.time() < until:
                 time.sleep(1); job = call("GET", f"jobs/{job['jobId']}")
-        ok = job["status"] == "succeeded"
-        save(kind="run", runtime=TAG, low=low, delay_ms=delay, rows_asked=rows, repeat=r, warmup=r == 0, exit=job["status"], reported=job, **w.result(), **(verify(prefix, rows) if ok else {"right": False}))
+        ok = job["status"] == "succeeded"; run_id = f"{VM}-new-{n}"; w.series(curve(run_id))
+        save(kind="run", runtime=TAG, low=low, delay_ms=delay, rows_asked=rows, repeat=r, warmup=r == 0, exit=job["status"], reported=job, series=run_id, **w.result(), **x.result(w.t0), **(verify(prefix, rows) if ok else {"right": False}))
