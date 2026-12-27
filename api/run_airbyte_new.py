@@ -4,7 +4,7 @@ import measure
 KIT = os.path.dirname(os.path.abspath(__file__)); API = "http://localhost:8000/api/public/v1/"
 disk = lambda: int(sh("sh", "-c", "df -m / | tail -1 | awk '{print $3}'").stdout)
 import sys
-low = False; TAG = sys.argv[1]; REPEAT = int(attr("repeat", "1"))
+low = attr("low", "0") == "1"; TAG = sys.argv[1]; REPEAT = int(attr("repeat", "1"))
 c = re.sub(r"\x1b\[[0-9;]*m", "", sh("abctl", "local", "credentials", env=os.environ | {"HOME": "/root"}).stdout)
 ID, SECRET = (re.search(k + r"\W+([\w-]+)", c, re.I).group(1) for k in ("client-id", "client-secret"))
 def call(method, path, body=None, token=True):

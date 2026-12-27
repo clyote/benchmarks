@@ -1,4 +1,4 @@
-import json, os, re, time, urllib.error, urllib.request
+import json, os, re, subprocess, time, urllib.error, urllib.request
 from common import *
 import measure
 KIT = os.path.dirname(os.path.abspath(__file__)); API = "http://localhost:8000/api/public/v1/"
@@ -33,6 +33,8 @@ if not AGAIN:
     with measure.Watch() as w:
         time.sleep(120)
     save(kind="rest", low=low, **w.result())
+if attr("runtime"):                         # the newer connector runtime does the runs
+    raise SystemExit(subprocess.call([sys.executable, KIT + "/run_airbyte_new.py", attr("runtime")]))
 ws = call("GET", "workspaces")["data"][0]["workspaceId"]
 hmac = json.load(open("/var/bench/hmac.json"))
 MANIFEST = json.load(open(KIT + "/airbyte/manifest.json"))
