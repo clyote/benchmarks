@@ -75,7 +75,7 @@ What the job of 1,000,000 rows used:
 
 **Two columns for Airbyte.** A connector made in Airbyte's connector builder ran on runtime 4.3.0 in the version we installed. We put the same connector on the newer runtime by hand, as a Docker image. The newer one is much faster, so compare with that column first.
 
-**At a million rows Clyote and PyAirbyte take almost the same time**, because 50 of those seconds are the API's own wait. The last row of the table takes the wait away.
+**At a million rows Clyote and PyAirbyte take almost the same time.** Clyote asks for a page, waits for the answer and only then goes on, so the 50 ms of each page show in full in its time: about 49 of its 110 seconds. PyAirbyte does other work while it waits, and loses only 12 seconds to it. The last row of the table takes the wait away.
 
 ### The smallest machine
 
