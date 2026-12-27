@@ -7,7 +7,7 @@ for i in $(seq 1 $4); do
   ID=job-$1-$2-$3-$i-$(date +%H%M%S); W=$(mktemp -d); cp -r ~/kit/clyote/. $W
   sed -i "s|BENCH_HOST|${H#https://}|;s|BENCH_KEY|$(cat ~/api.key)|;s|BENCH_DELAY|$DELAY|;s|BENCH_ROWS|$ROWS|;s|BENCH_BUCKET|$BK|;s|BENCH_RUN|$ID|" $W/pipelines/bench/pipeline.yaml
   gcloud storage cp --quiet -r $W/* gs://$BK/jobs/$ID/ 2>/dev/null; rm -rf $W
-  gcloud run jobs deploy $J --region=$R --image=$R-docker.pkg.dev/$B/ghcr/clyote/clyote:0.1.2 --cpu=$1 --memory=$2 --max-retries=0 --task-timeout=3600 \
+  gcloud run jobs deploy $J --region=$R --image=$R-docker.pkg.dev/$B/ghcr/clyote/clyote:${CLYOTE:-0.1.4} --cpu=$1 --memory=$2 --max-retries=0 --task-timeout=3600 \
     --service-account=bench-runner@$B.iam.gserviceaccount.com --args=run,--pipeline,/work/pipelines/bench/pipeline.yaml \
     --clear-volumes --clear-volume-mounts --add-volume=name=work,type=cloud-storage,bucket=$BK,readonly=true,mount-options="only-dir=jobs/$ID" --add-volume-mount=volume=work,mount-path=/work --quiet >/tmp/j 2>&1 || tail -5 /tmp/j
   E=$(gcloud run jobs execute $J --region=$R --wait --format='value(metadata.name)' 2>/tmp/j) || tail -6 /tmp/j
