@@ -32,7 +32,5 @@ for limit in [int(x) or None for x in attr("limits", "0").split(",")]:
             s = s.rstrip("\n") + "\n  limits:\n    max_requests: 2000\n    max_pages: 2000\n    max_records: 1000000\n    max_total_bytes: 1073741824\n    deadline_seconds: 3600\n"
             open(f"{W}/{stream}/pipelines/bench/pipeline.yaml", "w").write(s)
             left = gate()
-            with Extraction() as x:
-                m = measure.run([BIN, "run", "bench"], measure.own_group(run_id, limit), cwd=W + "/" + stream, env=ENV, series=curve(run_id))
-            m |= x.result(m["started"])
+            m = measure.run([BIN, "run", "bench"], measure.own_group(run_id, limit), cwd=W + "/" + stream, env=ENV, series=curve(run_id))
             save(kind="run", case=stream, repo=repo, quota_before=left, quota_after=quota()[0], limit_mb=limit, series=run_id, repeat=r, warmup=r == 0, **m, **(verify(f"clyote/{run_id}/data", stream) if m["exit"] == 0 else {"right": False}))

@@ -1,4 +1,4 @@
-import json, os, subprocess, sys, threading, time, urllib.request
+import json, os, subprocess, sys, time, urllib.request
 META = "http://metadata.google.internal/computeMetadata/v1/"
 def meta(path, default=None):
     try:
