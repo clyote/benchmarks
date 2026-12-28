@@ -1,12 +1,12 @@
-"""Prints the medians (lowest to highest run) of results/*.jsonl. Warm-up runs are left out."""
+"""Prints the medians (lowest to highest run) of results/, one table set for each round. Warm-up runs are left out."""
 import collections, glob, json, os, statistics
 here = os.path.dirname(os.path.abspath(__file__))
 ORDER = {"clyote": 0, "pyairbyte": 1, "airbyte": 2}
 
-def runs(path):
-    """{(case, machine, program, limit): [runs]} of one file."""
+def runs(paths):
+    """{(case, machine, program, limit): [runs]} of some files."""
     groups = collections.defaultdict(list)
-    for line in open(path):
+    for line in (l for path in paths for l in open(path)):
         r = json.loads(line)
         if r["kind"] == "run" and not r.get("warmup"):
             case = r.get("case") or f"{r['rows_asked']:,} rows, {r['delay_ms']} ms"
@@ -22,9 +22,9 @@ def table(title, columns, rows):
     for r in rows:
         print("| " + " | ".join(map(str, r)) + " |")
 
-def report(path):
-    groups = runs(path); name = lambda k: [k[0], k[1] + (f", {k[3]} MB limit" if k[3] else ""), k[2]]
-    print(f"\n## {os.path.basename(path)}")
+def report(title, paths):
+    groups = runs(paths); name = lambda k: [k[0], k[1] + (f", {k[3]} MB limit" if k[3] else ""), k[2]]
+    print(f"\n## {title}")
     get = lambda rs, *keys: [(lambda x: x.get(keys[1]) if len(keys) > 1 and x else x)(r.get(keys[0])) for r in rs]
     first = next(iter(groups.values()))[0]
     if "memory_mb" not in first:                # the first round kept only the peaks
@@ -42,5 +42,6 @@ def report(path):
                       middle([(r.get("bytes_written") or 0) / 1048576 for r in rs])] for k, rs in groups.items()])
 
 if __name__ == "__main__":
-    for path in sorted(glob.glob(here + "/results/*.jsonl")):
-        report(path)
+    for path in sorted(glob.glob(here + "/results/2026-12-27/*.jsonl")):
+        report("2026-12-27, " + os.path.basename(path), [path])
+    report("2026-12-28", sorted(glob.glob(here + "/results/2026-12-28/*/results.jsonl")))
